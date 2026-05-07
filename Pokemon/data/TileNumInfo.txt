@@ -1,0 +1,6 @@
+0 : Unwalkable
+1 - 5 : Path Elevations - walkable
+6 : Elevation Changer - walkable
+7 : Water Tiles - Surfable
+8 : Warper
+9 : Interactable

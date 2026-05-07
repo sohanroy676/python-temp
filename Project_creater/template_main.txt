@@ -1,0 +1,23 @@
+from data.engine import Entity
+import pygame
+from pygame.locals import *
+pygame.init()
+
+clock = pygame.time.Clock()
+
+WIN_SIZE = ()
+WIN = pygame.display.set_mode(WIN_SIZE)
+screen = pygame.Surface()
+
+run = True
+while run:
+	for event in pygame.event.get():
+		if event.type == QUIT:run = False
+
+	screen.fill((0,0,0))
+	
+	WIN.blit(pygame.transform.scale(screen, WIN_SIZE), (0,0))
+	pygame.display.update()
+	clock.tick(60)
+
+pygame.quit()

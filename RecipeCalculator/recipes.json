@@ -1,0 +1,29 @@
+{
+    "prudentium": {
+        "inferium": 4
+    },
+    "melter": {
+        "advanced_plating": 4,
+        "nether_brick": 3,
+        "machine_chassis": 1,
+        "servomechanism": 1
+    },
+    "advanced_plating": {
+        "basic_plating": 1,
+        "tough_alloy": 4
+    },
+    "machine_chassis": {
+        "steel_ingot": 4,
+        "tough_alloy": 1
+    },
+    "servomechanism": {
+        "ferroboron_alloy": 2,
+        "steel_ingot": 3
+    },
+    "ingot_former": {
+        "ferroboron_alloy": 2,
+        "machine_chassis": 1,
+        "tough_alloy": 1,
+        "basic_plating": 4
+    }
+}

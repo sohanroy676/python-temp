@@ -1,0 +1,1085 @@
+CN LAB ALL INTERNAL PROGRAMS
+
+LAB INTERNAL 1
+
+SET 1
+Tcp client sends number , server shd receive number and send back the factorial of that number 
+
+Server.c 
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 80
+
+int fact(int n) {
+    int f = 1;
+    for (int i = 2; i <= n; i++) f *= i;
+    return f;
+}
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0), newsockfd, n;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    listen(sockfd, 5);
+    printf("Factorial Server started\n");
+
+    newsockfd = accept(sockfd, (struct sockaddr*)&cli, &len);
+
+    n = recv(newsockfd, buff, BUF, 0);
+    buff[n] = '\0';
+
+    int num = atoi(buff);
+    int f = fact(num);
+
+    snprintf(buff, BUF, "%d", f);
+    send(newsockfd, buff, strlen(buff), 0);
+
+    close(newsockfd);
+    close(sockfd);
+}
+
+Client.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 80
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0), n;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+
+    serv.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    connect(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    printf("Factorial Client started\n");
+
+    int num;
+    printf("Enter number: ");
+    scanf("%d", &num);
+
+    snprintf(buff, BUF, "%d", num);
+    send(sockfd, buff, strlen(buff), 0);
+
+    n = recv(sockfd, buff, BUF, 0);
+    buff[n] = '\0';
+
+    printf("Factorial: %s\n", buff);
+
+    close(sockfd);
+}
+
+OUTPUT:
+cc server.c -o server
+cc client.c -o client
+./server & ./client
+Factorial Server started
+Factorial Client started
+Enter number: 5
+Factorial: 120
+
+
+
+
+
+SET 2
+	
+UDP iterative, client sends a number server checks if it is prime or not and sends backs to client 
+	
+Server.c
+	
+	#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 80
+
+int isPrime(int n) {
+    if (n < 2) return 0;
+    for (int i = 2; i * i <= n; i++)
+        if (n % i == 0) return 0;
+    return 1;
+}
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_DGRAM, 0), n;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    printf("UDP Prime Server started\n");
+
+    n = recvfrom(sockfd, buff, BUF, 0, (struct sockaddr*)&cli, &len);
+    buff[n] = '\0';
+
+    int num = atoi(buff);
+    sprintf(buff, isPrime(num) ? "Prime" : "Not Prime");
+
+    sendto(sockfd, buff, strlen(buff), 0, (struct sockaddr*)&cli, len);
+
+    close(sockfd);
+}
+
+Client.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 80
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_DGRAM, 0), n, num;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+    socklen_t len = sizeof(serv);
+
+    serv.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    printf("UDP Client started\n");
+    printf("Enter number: ");
+    scanf("%d", &num);
+
+    sprintf(buff, "%d", num);
+    sendto(sockfd, buff, strlen(buff), 0, (struct sockaddr*)&serv, len);
+
+    n = recvfrom(sockfd, buff, BUF, 0, (struct sockaddr*)&serv, &len);
+    buff[n] = '\0';
+
+    printf("Server Response: %s\n", buff);
+
+    close(sockfd);
+}
+
+	Output:
+	
+		cc server.c -o server
+cc client.c -o client
+./server & ./client
+UDP Prime Server started
+UDP Client started
+Enter number: 5
+Server Response: Prime
+
+SET 3
+ Write a C program to implement connection oriented concurrent server that takes a string from client and the server should converts the string to UPPERCASE if it is in LOWERCASE and viceversa
+
+Server.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <ctype.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 80
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0), newsockfd, n;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    listen(sockfd, 5);
+    printf("Concurrent TCP Case Server started\n");
+
+    while (1) {
+        newsockfd = accept(sockfd, (struct sockaddr*)&cli, &len);
+
+        n = recv(newsockfd, buff, BUF, 0);
+        buff[n] = '\0';
+
+        if (fork() == 0) {
+            printf("Child server received %s\n",buff);
+
+            for (int i = 0; buff[i]; i++) {
+                if (islower(buff[i])) buff[i] = toupper(buff[i]);
+                else if (isupper(buff[i])) buff[i] = tolower(buff[i]);
+            }
+
+            send(newsockfd, buff, strlen(buff), 0);
+            printf("Child Server sent back: %s\n", buff);
+
+            close(newsockfd);
+            return 0;
+        }
+
+        close(newsockfd);
+    }
+}
+
+Client.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 80
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0), n;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+    serv.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    connect(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    printf("Client started\n");
+
+    printf("Enter string: ");
+    scanf("%s", buff);
+
+    send(sockfd, buff, strlen(buff), 0);
+
+    n = recv(sockfd, buff, BUF, 0);
+    buff[n] = '\0';
+    printf("Response: %s\n", buff);
+    close(sockfd);
+}
+
+OUTPUT:
+Cc server.c -o server
+Cc client.c -o client
+Concurrent TCP Case Server started
+Client started
+Enter string: Hello
+Child server received Hello
+Server sent back: hELLO
+Response: hELLO
+
+
+SET 4
+write a C program to implement connectionless concurrent server that takes a number from client and returns factorial of that number to the client
+
+Server.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <stdlib.h>
+
+#define PORT 2749
+#define BUF 80
+
+int fact(int n) {
+    int f = 1;
+    for (int i = 2; i <= n; i++) f *= i;
+    return f;
+}
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_DGRAM, 0), n;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    printf("Concurrent UDP Factorial Server started\n");
+
+    while (1) {
+        n = recvfrom(sockfd, buff, BUF, 0, (struct sockaddr*)&cli, &len);
+        buff[n] = 0;
+
+        if (fork() == 0) {
+            int num = atoi(buff);
+            int f = fact(num);
+            sprintf(buff, "%d", f);
+            sendto(sockfd, buff, strlen(buff), 0, (struct sockaddr*)&cli, len);
+            exit(0);
+        }
+    }
+    close(sockfd);
+}
+
+Client.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 80
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_DGRAM, 0), n, num;
+    char buff[BUF];
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+    socklen_t len = sizeof(serv);
+
+    serv.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    printf("UDP Client started\n");
+    printf("Enter number: ");
+    scanf("%d", &num);
+
+    sprintf(buff, "%d", num);
+    sendto(sockfd, buff, strlen(buff), 0, (struct sockaddr*)&serv, len);
+
+    n = recvfrom(sockfd, buff, BUF, 0, (struct sockaddr*)&serv, &len);
+    buff[n] = 0;
+
+    printf("Factorial = %s\n", buff);
+
+    close(sockfd);
+}
+
+Output:
+
+cc server.c -o server
+cc client.c -o client
+UDP Client started
+Concurrent UDP Factorial Server started
+Enter number: 5
+Factorial = 120
+
+SET-5 
+Bit stuffing c program using connection oriented protocol
+
+Server.c
+	#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 256
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    listen(sockfd, 5);
+    printf("Server Started\n");
+
+    int newsockfd = accept(sockfd, (struct sockaddr*)&cli, &len);
+
+    char buff1[BUF], buff2[BUF];
+    int n = recv(newsockfd, buff1, BUF, 0);
+    buff1[n] = '\0';
+
+    printf("Received Frame: %s\n", buff1);
+    int k = 0, count = 0;
+    for (int i = 0; i < n; i++) {
+        buff2[k++] = buff1[i];
+
+        if (buff1[i] == '1') {
+            if (++count == 5 && buff1[i+1] == '0') {
+                i++;
+                count = 0;
+            }
+        } else count = 0;
+    }
+
+    buff2[k] = '\0';
+    printf("Decoded Frame: %s\n", buff2);
+
+    close(newsockfd);
+    close(sockfd);
+    return 0;
+}
+Client.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 256
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+
+    serv.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    connect(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    printf("Client Started\n");
+
+    char buff1[BUF], buff2[BUF];
+    printf("Enter Frame:\n");
+    scanf("%s", buff1);
+
+    int k = 0, count = 0;
+    for (int i = 0; buff1[i] != '\0'; i++) {
+        buff2[k++] = buff1[i];
+
+        if (buff1[i] == '1') {
+            if (++count == 5) {
+                buff2[k++] = '0';
+                count = 0;
+            }
+        } else count = 0;
+    }
+    buff2[k] = '\0';
+
+    send(sockfd, buff2, strlen(buff2), 0);
+
+    close(sockfd);
+    return 0;
+}
+OUTPUT:
+
+cc server.c -o server
+cc client.c -o client
+./server & ./client
+Server Started
+Client Started
+Enter Frame:
+0111110
+Received Frame: 01111100
+Decoded Frame: 0111110
+	
+SET-6 & Set - 7
+Byte Stuffing using connection oriented protocol ( Character stuffing and Byte Stuffing are same ) 
+
+Server.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 256
+#define FLAG 'F'
+#define ESC  'E'
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    listen(sockfd, 5);
+    printf("Server Started\n");
+
+    int newsockfd = accept(sockfd, (struct sockaddr*)&cli, &len);
+
+    char buff1[BUF], buff2[BUF];
+    int n = recv(newsockfd, buff1, BUF, 0);
+    buff1[n] = '\0';
+
+    printf("Received Frame: %s\n", buff1);
+
+    int k = 0;
+    for (int i = 1; i < n - 1; i++) {
+        if (buff1[i] == ESC) continue;
+        buff2[k++] = buff1[i];
+    }
+    buff2[k] = '\0';
+
+    printf("Decoded Data: %s\n", buff2);
+
+    close(newsockfd);
+    close(sockfd);
+    return 0;
+}
+Client.c
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 2749
+#define BUF 256
+#define FLAG 'F'
+#define ESC  'E'
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+    serv.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    connect(sockfd, (struct sockaddr*)&serv, sizeof(serv));
+    printf("Client Started\n");
+
+    char buff1[BUF], buff2[BUF];
+
+    printf("Enter Data: ");
+    scanf("%s", buff1);
+
+    int k = 0;
+    buff2[k++] = FLAG;
+
+    for (int i = 0; buff1[i] != '\0'; i++) {
+        if (buff1[i] == FLAG || buff1[i] == ESC) buff2[k++] = ESC;
+        buff2[k++] = buff1[i];
+    }
+
+    buff2[k++] = FLAG;
+    buff2[k] = '\0';
+
+    send(sockfd, buff2, strlen(buff2), 0);
+
+    close(sockfd);
+    return 0;
+}
+
+Output:
+cc server.c -o server
+cc client.c -o client
+./server & ./client
+Server Started
+Client Started
+Enter Data: HeLLOFEE
+Received Frame: FHeLLOEFEEEEF
+Decoded Data: HeLLOF
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+INTERNAL 2
+
+CRC
+
+Crc.h
+#ifndef CRC_H
+#define CRC_H
+
+#include <string.h>
+static void divide(char data[], char divisor[], char rem[], int max) {
+    char temp[256];
+    int dl = strlen(data);
+    int gl = strlen(divisor);
+    int i, j;
+
+    for (i = 0; i < gl; i++) temp[i] = data[i];
+    while (i <= dl) {
+        if (temp[0] == '1') {
+            for (j = 1; j < gl; j++) temp[j] = (temp[j] == divisor[j]) ? '0' : '1';
+        }
+        for (j = 0; j < gl - 1; j++) temp[j] = temp[j + 1];
+        temp[gl - 1] = data[i++];
+    }
+    for (i = 0; i < gl - 1; i++) rem[i] = temp[i];
+    rem[gl - 1] = '\0';
+}
+
+#endif
+Server.c
+#include <stdio.h>
+#include <string.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include "crc.h"
+
+#define PORT 8081
+#define BUF 256
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr *)&serv, sizeof(serv));
+    listen(sockfd, 5);
+    printf("CRC Server Started\n");
+
+    int newsockfd = accept(sockfd, (struct sockaddr *)&cli, &len);
+    char divisor[BUF], codeword[BUF], rem[BUF];
+
+    recv(newsockfd, divisor, sizeof(divisor), 0);
+    recv(newsockfd, codeword, sizeof(codeword), 0);
+
+    printf("Received Divisor : %s\n", divisor);
+    printf("Received Codeword: %s\n", codeword);
+
+    divide(codeword, divisor, rem, BUF);
+
+    printf("Remainder: %s\n", rem);
+    int error = 0;
+    for (int i = 0; rem[i] != '\0'; i++) if (rem[i] == '1') error = 1;
+
+    if (error) printf("ERROR detected.\n");
+    else printf("NO ERROR detected.\n");
+    close(newsockfd);
+    close(sockfd);
+    return 0;
+}
+Client.c
+#include <stdio.h>
+#include <string.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include "crc.h"
+
+#define PORT 8081
+#define BUF 256
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+    serv.sin_addr.s_addr = inet_addr("127.0.0.1"); 
+
+    connect(sockfd, (struct sockaddr *)&serv, sizeof(serv));
+    printf("CRC Client Started\n");
+
+    char data[BUF], divisor[BUF], rem[BUF], codeword[BUF];
+
+    printf("Enter data bits     : ");
+    scanf("%s", data);
+
+    printf("Enter divisor bits  : ");
+    scanf("%s", divisor);
+
+    int dl = strlen(data);
+    int gl = strlen(divisor);
+
+    char temp[BUF];
+    strcpy(temp, data);
+
+    for (int i = 0; i < gl - 1; i++) temp[dl + i] = '0';
+    temp[dl + gl - 1] = '\0';
+
+    divide(temp, divisor, rem, BUF);
+
+    strcpy(codeword, data);
+    strcat(codeword, rem);
+
+    printf("CRC Remainder: %s\n", rem);
+    printf("Codeword    : %s\n", codeword);
+    
+    send(sockfd, divisor, sizeof(divisor), 0);
+    send(sockfd, codeword, sizeof(codeword), 0);
+
+    close(sockfd);
+    return 0;
+}
+
+OUTPUT
+user@Pandu:~/cn-practice/week8/crc$ ./server & ./client
+[3] 10461
+CRC Server Started
+CRC Client Started
+Enter data bits     : 1101011101
+Enter divisor bits  : 101
+CRC Remainder: 01
+Codeword    : 110101110101
+Received Divisor : 101
+Received Codeword: 110101110101
+Remainder: 00
+NO ERROR detected.
+
+
+
+
+
+
+
+
+
+
+
+
+
+GO BACK N
+	Server.c
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+
+#define PORT 8081
+#define MAX 50
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr *)&serv, sizeof(serv));
+    listen(sockfd, 5);
+    printf("Go-Back-N Server Started\n");
+
+    int newsockfd = accept(sockfd, (struct sockaddr *)&cli, &len);
+
+    int total, ws;
+    recv(newsockfd, &total, sizeof(total), 0);
+    recv(newsockfd, &ws, sizeof(ws), 0);
+
+    int expected = 0;     
+    int frame;
+
+    while (expected < total) {
+        int n = recv(newsockfd, &frame, sizeof(frame), 0);
+        if (n <= 0) break;
+        if (frame == -1) break;
+        printf("Received Frame: %d\n", frame);
+        if (frame == expected) {
+            printf("Accepted Frame %d\n", frame);
+            send(newsockfd, &frame, sizeof(frame), 0);
+            printf("ACK Sent: %d\n", frame);
+            expected++;
+        }
+        else {
+            printf("Frame %d OUT OF ORDER, Expected %d. Discarding.\n",
+                    frame, expected);
+            int nack = expected - 1;     
+            send(newsockfd, &nack, sizeof(nack), 0);
+            printf("ACK Sent (GoBack): %d\n", nack);
+        }
+    }
+    close(newsockfd);
+    close(sockfd);
+    return 0;
+}
+
+
+Client.c
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 8081
+#define MAX 50
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+    serv.sin_addr.s_addr = inet_addr("172.19.73.142");
+
+    connect(sockfd, (struct sockaddr *)&serv, sizeof(serv));
+    printf("Go-Back-N Client Started\n");
+
+    int total, ws;
+    printf("Enter total frames: "); scanf("%d", &total);
+    printf("Enter window size: "); scanf("%d", &ws);
+
+    send(sockfd, &total, sizeof(total), 0);
+    send(sockfd, &ws, sizeof(ws), 0);
+
+    int send_base = 0, next = 0;
+    int ack;
+
+    while (send_base < total) {
+        while (next < send_base + ws && next < total) {
+            send(sockfd, &next, sizeof(next), 0);
+            printf("Sent Frame %d\n", next);
+            next++;
+        }
+        int n = recv(sockfd, &ack, sizeof(ack), 0);
+        if (n <= 0) break;
+
+        printf("ACK Received: %d\n", ack);
+
+        if (ack == send_base) {
+            send_base++;
+        }
+        else {
+            printf("Wrong ACK, Go-Back-N triggered. Restarting from %d\n", send_base);
+            next = send_base;   
+        }
+    }
+
+    int end = -1;
+    send(sockfd, &end, sizeof(end), 0);
+
+    close(sockfd);
+    return 0;
+}
+OUTPUT: same as selective repeat
+
+SELECTIVE REPEAT
+Server.c
+#include <stdio.h>
+#include <string.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+
+#define PORT 8081
+#define MAX 50
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT), INADDR_ANY}, cli;
+    socklen_t len = sizeof(cli);
+
+    bind(sockfd, (struct sockaddr *)&serv, sizeof(serv));
+    listen(sockfd, 5);
+    printf("Selective Repeat Server Started\n");
+
+    int newsockfd = accept(sockfd, (struct sockaddr *)&cli, &len);
+
+    int total, ws;
+    recv(newsockfd, &total, sizeof(total), 0);
+    recv(newsockfd, &ws, sizeof(ws), 0);
+
+    int rcv_base = 0;
+    int received[MAX];
+    for(int i = 0;i<MAX;i++) received[i] = 0;
+    int frame;
+
+    while (rcv_base < total) {
+
+        int n = recv(newsockfd, &frame, sizeof(frame), 0);
+        if (n <= 0) break;
+        if (frame == -1) break;   
+        printf("Received Frame: %d\n", frame);
+
+        if (frame >= rcv_base && frame < rcv_base + ws) {
+            received[frame] = 1;
+            send(newsockfd, &frame, sizeof(frame), 0);
+            printf("ACK Sent: %d\n", frame);
+            while (received[rcv_base] == 1) {
+                printf("Delivered Frame %d\n", rcv_base);
+                rcv_base++;
+            }
+        }
+        else {
+            printf("Frame %d OUT OF WINDOW\n", frame);
+            send(newsockfd, &frame, sizeof(frame), 0);
+            printf("ACK Sent: %d\n", frame);
+        }
+    }
+    close(newsockfd);
+    close(sockfd);
+    return 0;
+}
+
+Client.c
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+#define PORT 8081
+#define MAX 50
+
+int main() {
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in serv = {AF_INET, htons(PORT)};
+    serv.sin_addr.s_addr = inet_addr("172.19.73.142");
+
+    connect(sockfd, (struct sockaddr *)&serv, sizeof(serv));
+    printf("Selective Repeat Client Started\n");
+
+    int total, ws;
+    printf("Enter total frames: "); scanf("%d", &total);
+    printf("Enter window size: "); scanf("%d", &ws);
+
+    send(sockfd, &total, sizeof(total), 0);
+    send(sockfd, &ws, sizeof(ws), 0);
+
+    int send_base = 0, next = 0;
+    int acked[MAX] = {0};
+
+    int ack;
+
+    while (send_base < total) {
+        while (next < send_base + ws && next < total) {
+            send(sockfd, &next, sizeof(next), 0);
+            printf("Sent Frame %d\n", next);
+            next++;
+        }
+        int n = recv(sockfd, &ack, sizeof(ack), 0);
+        if (n <= 0) break;
+        printf("ACK Received: %d\n", ack);
+        acked[ack] = 1;
+        while (acked[send_base] == 1) send_base++;
+    }
+
+    int end = -1;
+    send(sockfd, &end, sizeof(end), 0);
+
+    close(sockfd);
+    return 0;
+}
+OUTPUT : 2 WINDOWS 
+SERVER WINDOW
+user@Pandu:~/cn-practice/week8/selective-repeat$ ./server
+Selective Repeat Server Started
+Received Frame: 0
+ACK Sent: 0
+Delivered Frame 0
+Received Frame: 1
+ACK Sent: 1
+Delivered Frame 1
+Received Frame: 2
+ACK Sent: 2
+Delivered Frame 2
+Received Frame: 3
+ACK Sent: 3
+Delivered Frame 3
+Received Frame: 4
+ACK Sent: 4
+Delivered Frame 4
+Received Frame: 5
+ACK Sent: 5
+Delivered Frame 5
+Received Frame: 6
+ACK Sent: 6
+Delivered Frame 6
+Received Frame: 7
+ACK Sent: 7
+Delivered Frame 7
+Received Frame: 8
+ACK Sent: 8
+Delivered Frame 8
+Received Frame: 9
+ACK Sent: 9
+Delivered Frame 9
+CLIENT WINDOW
+user@Pandu:~/cn-practice/week8/selective-repeat$ ./client
+Selective Repeat Client Started
+Enter total frames: 10
+Enter window size: 3
+Sent Frame 0
+Sent Frame 1
+Sent Frame 2
+ACK Received: 0
+Sent Frame 3
+ACK Received: 1
+Sent Frame 4
+ACK Received: 2
+Sent Frame 5
+ACK Received: 3
+Sent Frame 6
+ACK Received: 4
+Sent Frame 7
+ACK Received: 5
+Sent Frame 8
+ACK Received: 6
+Sent Frame 9
+ACK Received: 7
+ACK Received: 8
+ACK Received: 9
+
+
+
+
+
+
+
+
+
+DIJKSTRAS
+#include <stdio.h>
+#define INF 99999
+
+int main() {
+    int n, e;
+    printf("Enter number of nodes: ");
+    scanf("%d", &n);
+
+    int graph[n][n];
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            graph[i][j] = INF;
+
+    printf("Enter number of edges: ");
+    scanf("%d", &e);
+
+    printf("Enter edges (u v w):\n");
+    for (int i = 0; i < e; i++) {
+        int u, v, w;
+        scanf("%d %d %d", &u, &v, &w);
+        graph[u][v] = w;
+    }
+
+    int src;
+    printf("Enter source node: ");
+    scanf("%d", &src);
+
+    int dist[n], visited[n];
+    for (int i = 0; i < n; i++) dist[i] = INF, visited[i] = 0;
+    dist[src] = 0;
+
+    for (int c = 0; c < n-1; c++) {
+        int u = -1;
+        for (int i = 0; i < n; i++)
+            if (!visited[i] && (u==-1 || dist[i] < dist[u]))
+                u = i;
+        visited[u] = 1;
+        for (int v = 0; v < n; v++)
+            if (graph[u][v] != INF && dist[u] + graph[u][v] < dist[v])
+                dist[v] = dist[u] + graph[u][v];
+    }
+    printf("Shortest distances:\n");
+    for (int i = 0; i < n; i++)
+        printf("%d -> %d = %d\n", src, i, dist[i]);
+    return 0;
+}
+BELLMAN FORD
+#include <stdio.h>
+#define INF 99999
+
+struct Edge {
+    int u, v, w;
+};
+
+int main() {
+    int n, e;
+    printf("Enter number of nodes: ");
+    scanf("%d", &n);
+
+    printf("Enter number of edges: ");
+    scanf("%d", &e);
+
+    struct Edge edges[e];
+    printf("Enter edges (u v w):\n");
+    for (int i = 0; i < e; i++)
+        scanf("%d %d %d", &edges[i].u, &edges[i].v, &edges[i].w);
+
+    int src;
+    printf("Enter source node: ");
+    scanf("%d", &src);
+
+    int dist[n];
+    for (int i = 0; i < n; i++) dist[i] = INF;
+    dist[src] = 0;
+
+    for (int i = 1; i < n; i++)
+        for (int j = 0; j < e; j++)
+            if (dist[edges[j].u] + edges[j].w < dist[edges[j].v])
+                dist[edges[j].v] = dist[edges[j].u] + edges[j].w;
+
+    printf("Shortest distances:\n");
+    for (int i = 0; i < n; i++)
+        printf("%d -> %d = %d\n", src, i, dist[i]);
+
+    return 0;
+}

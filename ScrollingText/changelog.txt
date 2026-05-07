@@ -1,0 +1,58 @@
+Version 0.1.0:
+	Made the base MessageBox class
+
+Version 0.1.1:
+	Added pygame support
+	Added the 'displayText' function
+	Added the 'changeAttributes' function
+	Added the '__repr__' function
+
+Version 0.1.2:
+	Added the 'addSpeedOption' function
+	Added a few Errors messages
+
+Version 0.1.3:
+	Bug Fixes
+
+Version 0.2.0:
+	Changed the 'displayText' function
+	Added 'press key to continue' feature for 'displayText' function
+
+Version 0.2.1:
+	Started writing the 'changelog'
+	Changed the default speed option values
+	Bug Fixes
+
+Version 0.3.0:
+	Added the 'questionWithText' function
+	Enabled key input to 'questionWithText' function
+
+Version 0.3.1:
+	Fixing the 'questionWithText' function
+	Added bits to 'displayText' function
+	Added a new option to 'questionWithText' function
+
+Version 0.3.2:
+	Added the 'questionWithOptions' function
+	Added new attributes
+	Added new Error message
+	Changed a few Error messages
+
+Version 0.3.3:
+	Made 'messagebox' a python package
+	Made a few variables private
+	Bug Fixes
+
+Version 0.4.0:
+	Made the 'checkForInput' function a part of 'MessageBox' classs
+	Made a few changes to the 'checkForInput' function
+	Added comments
+
+Verion 0.4.1:
+	Enabled image compatibility for background
+	Added a new Attribute
+	Changed a few things in 'displayText', 'questionWithText', 'questionWithOptions' functions
+
+Verion 0.4.2:
+	Added a few customisations
+	Fixed Bugs
